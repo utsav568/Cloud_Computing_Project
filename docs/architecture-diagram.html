@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CampusDrive Architecture Diagram</title>
+  <style>
+    @page { size: 1280px 760px; margin: 0; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 1280px;
+      height: 760px;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f4f6fb;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .canvas {
+      width: 1240px;
+      height: 720px;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 18px;
+      padding: 28px 32px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 14px;
+    }
+    .title {
+      font-size: 26px;
+      font-weight: 700;
+      margin: 0;
+      color: #0f172a;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      font-size: 13.5px;
+      color: #475569;
+      margin: 4px 0 0;
+    }
+    .pill {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-weight: 600;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .diagram-area {
+      position: relative;
+      flex: 1;
+      margin: 12px 0;
+    }
+    svg.main {
+      width: 100%;
+      height: 100%;
+    }
+    .footer {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      border-top: 1.5px solid #e2e8f0;
+      padding-top: 14px;
+    }
+    .legend-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .legend-card h4 {
+      margin: 0 0 3px;
+      font-size: 12px;
+      color: #1e293b;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .legend-card p {
+      margin: 0;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="header">
+      <div>
+        <h1 class="title">CampusDrive — Multi-Tenant SaaS File Vault Architecture</h1>
+        <p class="subtitle">ABES Engineering College Cloud Computing Hackathon 2026 &nbsp;|&nbsp; Problem 3 &nbsp;|&nbsp; 100% Zero-Cost Cloud Stack</p>
+      </div>
+      <div class="pill">Stateless API · Strict Tenant Isolation</div>
+    </div>
+
+    <div class="diagram-area">
+      <svg class="main" viewBox="0 0 1176 500" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+            <polygon points="0 0, 9 3.5, 0 7" fill="#2563eb" />
+          </marker>
+          <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+            <polygon points="0 0, 9 3.5, 0 7" fill="#7c3aed" />
+          </marker>
+          <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+            <polygon points="0 0, 9 3.5, 0 7" fill="#059669" />
+          </marker>
+          <marker id="arrowAmber" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+            <polygon points="0 0, 9 3.5, 0 7" fill="#d97706" />
+          </marker>
+        </defs>
+
+        <!-- Supabase Cloud Group Box -->
+        <rect x="752" y="18" width="408" height="464" rx="16" fill="#f0fdf4" stroke="#86efac" stroke-width="2" stroke-dasharray="8 5" />
+        <text x="956" y="46" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">SUPABASE CLOUD PLATFORM (FREE TIER)</text>
+
+        <!-- Users Box -->
+        <rect x="14" y="76" width="180" height="128" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" />
+        <text x="104" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Authenticated Users</text>
+        <text x="104" y="128" text-anchor="middle" font-size="12" fill="#475569">Tenant Owners &amp; Members</text>
+        <text x="104" y="150" text-anchor="middle" font-size="11.5" fill="#64748b">Browser (Desktop / Mobile)</text>
+        <rect x="44" y="164" width="120" height="24" rx="12" fill="#e2e8f0" />
+        <text x="104" y="180" text-anchor="middle" font-size="10.5" font-weight="600" fill="#334155">HTTPS Client</text>
+
+        <!-- Public Share Link User -->
+        <rect x="14" y="294" width="180" height="114" rx="12" fill="#fffbeb" stroke="#fcd34d" stroke-width="2" />
+        <text x="104" y="324" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">External Recipient</text>
+        <text x="104" y="346" text-anchor="middle" font-size="11.5" fill="#b45309">Opens 10-min Share Link</text>
+        <rect x="38" y="362" width="132" height="26" rx="13" fill="#fef3c7" stroke="#f59e0b" />
+        <text x="104" y="379" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">GET /s/:token</text>
+
+        <!-- Frontend Box (Vercel) -->
+        <rect x="242" y="64" width="198" height="156" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+        <rect x="242" y="64" width="198" height="32" rx="12" fill="#2563eb" />
+        <rect x="242" y="84" width="198" height="12" fill="#2563eb" />
+        <text x="341" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">FRONTEND · VERCEL</text>
+        <text x="341" y="122" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">React.js + Vite SPA</text>
+        <text x="341" y="143" text-anchor="middle" font-size="11.5" fill="#334155">Dashboard · Quota Meter</text>
+        <text x="341" y="160" text-anchor="middle" font-size="11.5" fill="#334155">Upload · Versions · Share</text>
+        <text x="341" y="177" text-anchor="middle" font-size="11.5" fill="#334155">Activity Log · Invite Panel</text>
+        <rect x="266" y="188" width="150" height="22" rx="11" fill="#dbeafe" />
+        <text x="341" y="203" text-anchor="middle" font-size="10.5" font-weight="600" fill="#1d4ed8">PaaS (Static Edge CDN)</text>
+
+        <!-- Backend Box (Render) -->
+        <rect x="492" y="110" width="212" height="296" rx="14" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" />
+        <rect x="492" y="110" width="212" height="32" rx="12" fill="#7c3aed" />
+        <rect x="492" y="130" width="212" height="12" fill="#7c3aed" />
+        <text x="598" y="131" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">BACKEND · RENDER</text>
+        <text x="598" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#4c1d95">Node.js + Express.js API</text>
+        <text x="598" y="185" text-anchor="middle" font-size="11" fill="#5b21b6">Stateless REST Server (No Disk Files)</text>
+
+        <rect x="508" y="198" width="180" height="44" rx="8" fill="#ede9fe" stroke="#c4b5fd" />
+        <text x="598" y="216" text-anchor="middle" font-size="11" font-weight="700" fill="#4c1d95">Auth &amp; Tenant Middleware</text>
+        <text x="598" y="232" text-anchor="middle" font-size="10.5" fill="#5b21b6">JWT + tenant_members check</text>
+
+        <rect x="508" y="250" width="180" height="58" rx="8" fill="#ede9fe" stroke="#c4b5fd" />
+        <text x="598" y="268" text-anchor="middle" font-size="11" font-weight="700" fill="#4c1d95">Core Rules Engine</text>
+        <text x="598" y="284" text-anchor="middle" font-size="10.2" fill="#5b21b6">15 MB Quota · Max 3 Versions</text>
+        <text x="598" y="298" text-anchor="middle" font-size="10.2" fill="#5b21b6">10 min TTL · PDF/PNG/JPG/DOCX</text>
+
+        <rect x="508" y="316" width="180" height="46" rx="8" fill="#ffffff" stroke="#c4b5fd" />
+        <text x="598" y="334" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4c1d95">/api/files · /api/tenants</text>
+        <text x="598" y="350" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4c1d95">/s/:token · /health</text>
+
+        <rect x="526" y="372" width="144" height="22" rx="11" fill="#ddd6fe" />
+        <text x="598" y="387" text-anchor="middle" font-size="10.5" font-weight="600" fill="#5b21b6">PaaS (Free Web Service)</text>
+
+        <!-- Supabase Auth Box -->
+        <rect x="780" y="66" width="352" height="92" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="2" />
+        <text x="956" y="92" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Supabase Auth (JWT)</text>
+        <text x="956" y="113" text-anchor="middle" font-size="11.5" fill="#334155">Signup · Password Login · Token Verification</text>
+        <rect x="874" y="124" width="164" height="22" rx="11" fill="#d1fae5" />
+        <text x="956" y="139" text-anchor="middle" font-size="10.5" font-weight="600" fill="#047857">BaaS / Identity Service</text>
+
+        <!-- Supabase PostgreSQL Box -->
+        <rect x="780" y="182" width="352" height="140" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="2" />
+        <text x="956" y="208" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Supabase PostgreSQL (7 Tables + RLS)</text>
+        <text x="956" y="230" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#1e293b">profiles · tenants · tenant_members</text>
+        <text x="956" y="249" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#1e293b">files · file_versions · share_links</text>
+        <text x="956" y="268" text-anchor="middle" font-size="11" font-family="Consolas, monospace" fill="#1e293b">activity_logs</text>
+        <rect x="874" y="286" width="164" height="22" rx="11" fill="#d1fae5" />
+        <text x="956" y="301" text-anchor="middle" font-size="10.5" font-weight="600" fill="#047857">DBaaS (Managed Postgres)</text>
+
+        <!-- Supabase Object Storage Box -->
+        <rect x="780" y="346" width="352" height="118" rx="12" fill="#ffffff" stroke="#10b981" stroke-width="2" />
+        <text x="956" y="372" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">Supabase Storage (Private Bucket)</text>
+        <text x="956" y="393" text-anchor="middle" font-size="11.5" fill="#334155">Bucket: campusdrive-files (public = false)</text>
+        <text x="956" y="413" text-anchor="middle" font-size="10.5" font-family="Consolas, monospace" fill="#475569">tenants/&lt;tenantId&gt;/files/&lt;fileId&gt;/v&lt;n&gt;-&lt;uuid&gt;.ext</text>
+        <rect x="862" y="428" width="188" height="22" rx="11" fill="#d1fae5" />
+        <text x="956" y="443" text-anchor="middle" font-size="10.5" font-weight="600" fill="#047857">BaaS / Object Storage</text>
+
+        <!-- Arrows -->
+        <!-- Users -> Frontend -->
+        <line x1="194" y1="140" x2="239" y2="140" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrowBlue)" />
+        <text x="216" y="131" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">HTTPS</text>
+
+        <!-- Frontend -> Backend -->
+        <path d="M 440 142 L 466 142 L 466 205 L 489 205" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrowPurple)" />
+        <text x="466" y="101" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6d28d9">REST</text>
+        <text x="466" y="113" text-anchor="middle" font-size="9.5" font-weight="600" fill="#6d28d9">+ JWT</text>
+        <text x="466" y="232" text-anchor="middle" font-size="9" font-weight="600" fill="#6d28d9">x-tenant</text>
+        <text x="466" y="242" text-anchor="middle" font-size="9" font-weight="600" fill="#6d28d9">-id</text>
+
+        <!-- External Recipient -> Backend -->
+        <path d="M 194 352 L 489 352" fill="none" stroke="#d97706" stroke-width="2.2" marker-end="url(#arrowAmber)" />
+        <text x="342" y="343" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b45309">Public Download before 10 min expiry (else HTTP 410)</text>
+
+        <!-- Backend -> Supabase Auth -->
+        <path d="M 704 185 L 738 185 L 738 112 L 777 112" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)" />
+        <text x="738" y="102" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857">Verify JWT</text>
+
+        <!-- Backend -> PostgreSQL -->
+        <line x1="704" y1="252" x2="777" y2="252" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)" />
+        <text x="740" y="242" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857">SQL / REST</text>
+
+        <!-- Backend -> Object Storage -->
+        <path d="M 704 335 L 738 335 L 738 405 L 777 405" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)" />
+        <text x="738" y="422" text-anchor="middle" font-size="9.5" font-weight="600" fill="#047857">Private S3</text>
+        <text x="738" y="434" text-anchor="middle" font-size="9" fill="#047857">API</text>
+      </svg>
+    </div>
+
+    <div class="footer">
+      <div class="legend-card">
+        <h4>Frontend Layer</h4>
+        <p>React.js + Vite hosted on <strong>Vercel Free</strong> (PaaS / Static CDN). Zero secrets stored in browser.</p>
+      </div>
+      <div class="legend-card">
+        <h4>Backend Layer</h4>
+        <p>Node.js + Express.js hosted on <strong>Render Free</strong> (PaaS). Stateless, enforces quota, versioning &amp; expiry.</p>
+      </div>
+      <div class="legend-card">
+        <h4>Database &amp; Auth</h4>
+        <p><strong>Supabase PostgreSQL</strong> (DBaaS) &amp; Auth (BaaS). Stores all metadata, invite codes, links &amp; logs.</p>
+      </div>
+      <div class="legend-card">
+        <h4>Cloud Storage &amp; Git</h4>
+        <p><strong>Supabase Storage</strong> private bucket (Object Storage). Source code hosted on <strong>GitHub Free</strong>.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

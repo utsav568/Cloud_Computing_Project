@@ -1,0 +1,32 @@
+# Render Blueprint for CampusDrive Backend (Free Tier)
+# Connect your GitHub repo in Render and it will detect this file.
+services:
+  - type: web
+    name: campusdrive-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: ROLL_NUMBER
+        sync: false
+      - key: PROBLEM_NUMBER
+        value: "Problem 3 - CampusDrive: Multi-Tenant SaaS File Vault"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: campusdrive-files
+      - key: FRONTEND_URL
+        sync: false
+      - key: PUBLIC_BACKEND_URL
+        sync: false
