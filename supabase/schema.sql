@@ -394,3 +394,16 @@ CREATE POLICY "Members can only read own tenant objects"
         AND tm.user_id = auth.uid()
     )
   );
+
+-- ------------------------------------------------------------
+-- Explicit role grants (required on newer Supabase projects)
+-- ------------------------------------------------------------
+GRANT USAGE ON SCHEMA public TO service_role, authenticated, anon;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO service_role;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
+NOTIFY pgrst, 'reload schema';
