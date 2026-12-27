@@ -38,13 +38,14 @@ router.get('/', async (req, res) => {
 
   try {
     const dbCheck = await withTimeout(
-      supabaseAdmin.from('tenants').select('id', { head: true, count: 'exact' }),
+      supabaseAdmin.from('tenants').select('id').limit(1),
       4500
     );
     if (dbCheck?.error) {
       result.database = 'error';
-      result.databaseError = dbCheck.error.message;
-      console.error('[HealthCheck] DB error:', dbCheck.error.message);
+      result.databaseError = dbCheck.error.message || JSON.stringify(dbCheck.error);
+      result.databaseStatus = dbCheck.status;
+      console.error('[HealthCheck] DB error:', JSON.stringify(dbCheck.error), 'status:', dbCheck.status);
     } else {
       result.database = 'connected';
     }

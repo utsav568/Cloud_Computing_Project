@@ -100,8 +100,12 @@ router.post('/signup', authLimiter, async (req, res) => {
     });
 
     if (profileError) {
+      console.error('[Signup] Profile insert error:', JSON.stringify(profileError));
       await supabaseAdmin.auth.admin.deleteUser(userId);
-      return res.status(500).json({ error: 'Failed to create user profile.' });
+      return res.status(500).json({
+        error: 'Failed to create user profile.',
+        details: profileError.message || profileError.code || '',
+      });
     }
 
     const { data: loginData, error: loginError } =
