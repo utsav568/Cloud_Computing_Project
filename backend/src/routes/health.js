@@ -7,6 +7,15 @@ const { env, isSupabaseConfigured } = require('../config/env');
 
 const router = express.Router();
 
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`Health check timed out after ${ms}ms`)), ms)
+    ),
+  ]);
+}
+
 router.get('/', async (req, res) => {
   const result = {
     status: 'ok',
@@ -28,29 +37,48 @@ router.get('/', async (req, res) => {
   }
 
   try {
-    const { error: dbError } = await supabaseAdmin
-      .from('tenants')
-      .select('id', { head: true, count: 'exact' });
-
-    result.database = dbError ? 'error' : 'connected';
-
-    const { data: bucketData, error: bucketError } =
-      await supabaseAdmin.storage.getBucket(env.storageBucket);
-
-    result.storage = bucketError || !bucketData ? 'error' : 'connected';
-    if (result.database !== 'connected' || result.storage !== 'connected') {
-      result.status = 'degraded';
-      return res.status(503).json(result);
+    const dbCheck = await withTimeout(
+      supabaseAdmin.from('tenants').select('id', { head: true, count: 'exact' }),
+      4500
+    );
+    if (dbCheck?.error) {
+      result.database = 'error';
+      result.databaseError = dbCheck.error.message;
+      console.error('[HealthCheck] DB error:', dbCheck.error.message);
+    } else {
+      result.database = 'connected';
     }
-
-    return res.status(200).json(result);
   } catch (err) {
-    result.status = 'degraded';
     result.database = 'error';
-    result.storage = 'error';
-    result.error = err.message;
-    return res.status(503).json(result);
+    result.databaseError = err.message;
+    console.error('[HealthCheck] DB exception:', err.message);
   }
+
+  try {
+    const bucketCheck = await withTimeout(
+      supabaseAdmin.storage.getBucket(env.storageBucket),
+      4500
+    );
+    if (bucketCheck?.error || !bucketCheck?.data) {
+      result.storage = 'error';
+      result.storageError = bucketCheck?.error?.message || `Bucket '${env.storageBucket}' not found`;
+      console.error('[HealthCheck] Storage error:', result.storageError);
+    } else {
+      result.storage = 'connected';
+    }
+  } catch (err) {
+    result.storage = 'error';
+    result.storageError = err.message;
+    console.error('[HealthCheck] Storage exception:', err.message);
+  }
+
+  if (result.database !== 'connected' || result.storage !== 'connected') {
+    result.status = 'degraded';
+  }
+
+  // Always return 200 when the Express API server is healthy and reachable
+  // so Render finishes booting and callers can inspect exact DB/storage status.
+  return res.status(200).json(result);
 });
 
 module.exports = router;
