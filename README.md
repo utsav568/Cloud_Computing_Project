@@ -161,8 +161,8 @@ See full report: [`docs/testing-report.md`](docs/testing-report.md), [`docs/demo
 
 *(Replace placeholders once deployed with real credentials)*
 
-- **Live Demo (Vercel Frontend):** `<TO_BE_ADDED_AFTER_VERCEL_DEPLOY>`
-- **Backend Health Endpoint (Render):** `<TO_BE_ADDED_AFTER_RENDER_DEPLOY>/health`
+- **Live Demo (Vercel Frontend):** https://campusdrive-weld.vercel.app
+- **Backend Health Endpoint (Render):** https://campusdrive-backend-q2i8.onrender.com/health
 - **Public GitHub Repository:** https://github.com/utsav568/Cloud_Computing_Project
 - **Demo Video (2–3 min):** `<TO_BE_ADDED_AFTER_RECORDING>`
 - **Evaluator Test Account:** `<TO_BE_ADDED_EMAIL_AND_PASSWORD>`
