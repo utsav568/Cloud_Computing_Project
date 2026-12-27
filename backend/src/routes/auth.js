@@ -1,19 +1,32 @@
 // Authentication routes:
-// POST /api/auth/signup  -> Register a new user and create their profile
-// POST /api/auth/login   -> Sign in and return a Supabase access token
-// GET  /api/auth/me      -> Return logged-in user's profile and tenants
+// POST  /api/auth/signup  -> Register a new user and create profile
+// POST  /api/auth/login   -> Sign in and return Supabase JWT access token
+// POST  /api/auth/logout  -> Sign out current session
+// GET   /api/auth/me      -> Return logged-in user's profile and tenants
+// PATCH /api/auth/profile -> Update user profile metadata
 const express = require('express');
 const { supabaseAdmin, supabaseAuth } = require('../config/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { authLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
 
-// Helper to fetch all tenants a user belongs to
+function formatProfile(profile) {
+  return {
+    id: profile.id,
+    email: profile.email,
+    fullName: profile.full_name,
+    department: profile.department || '',
+    bio: profile.bio || '',
+    createdAt: profile.created_at,
+  };
+}
+
 async function getUserTenants(userId) {
   const { data, error } = await supabaseAdmin
     .from('tenant_members')
     .select(
-      'role, joined_at, tenants ( id, name, invite_code, owner_id, storage_quota_bytes, created_at )'
+      'role, joined_at, tenants ( id, name, description, invite_code, owner_id, storage_quota_bytes, allow_member_share, allow_member_delete, created_at )'
     )
     .eq('user_id', userId)
     .order('joined_at', { ascending: true });
@@ -25,9 +38,12 @@ async function getUserTenants(userId) {
     .map((row) => ({
       id: row.tenants.id,
       name: row.tenants.name,
+      description: row.tenants.description || '',
       inviteCode: row.tenants.invite_code,
       ownerId: row.tenants.owner_id,
       storageQuotaBytes: Number(row.tenants.storage_quota_bytes),
+      allowMemberShare: row.tenants.allow_member_share !== false,
+      allowMemberDelete: Boolean(row.tenants.allow_member_delete),
       role: row.role,
       joinedAt: row.joined_at,
       createdAt: row.tenants.created_at,
@@ -35,21 +51,22 @@ async function getUserTenants(userId) {
 }
 
 // POST /api/auth/signup
-router.post('/signup', async (req, res) => {
+router.post('/signup', authLimiter, async (req, res) => {
   if (!supabaseAdmin || !supabaseAuth) {
     return res.status(503).json({
       error: 'Supabase is not configured on the server yet.',
     });
   }
 
-  const fullName = String(req.body.fullName || '').trim();
+  const fullName = String(req.body.fullName || req.body.name || '').trim();
   const email = String(req.body.email || '').trim().toLowerCase();
   const password = String(req.body.password || '');
+  const department = String(req.body.department || '').trim().slice(0, 80);
 
   if (!fullName || fullName.length < 2) {
     return res.status(400).json({ error: 'Please enter your full name (at least 2 characters).' });
   }
-  if (!email || !email.includes('@')) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
   if (!password || password.length < 6) {
@@ -57,14 +74,12 @@ router.post('/signup', async (req, res) => {
   }
 
   try {
-    // 1. Create the user in Supabase Auth with email already confirmed
-    //    so hackathon users can log in immediately without SMTP setup.
     const { data: created, error: createError } =
       await supabaseAdmin.auth.admin.createUser({
         email,
         password,
         email_confirm: true,
-        user_metadata: { full_name: fullName },
+        user_metadata: { full_name: fullName, department },
       });
 
     if (createError) {
@@ -77,34 +92,32 @@ router.post('/signup', async (req, res) => {
 
     const userId = created.user.id;
 
-    // 2. Insert row in the required "profiles" table
     const { error: profileError } = await supabaseAdmin.from('profiles').insert({
       id: userId,
       email,
       full_name: fullName,
+      department,
     });
 
     if (profileError) {
-      // Roll back Auth user if profile insert fails
       await supabaseAdmin.auth.admin.deleteUser(userId);
       return res.status(500).json({ error: 'Failed to create user profile.' });
     }
 
-    // 3. Sign the user in right away to issue a real JWT access token
     const { data: loginData, error: loginError } =
       await supabaseAuth.auth.signInWithPassword({ email, password });
 
     if (loginError || !loginData?.session) {
       return res.status(201).json({
         message: 'Account created! Please log in.',
-        user: { id: userId, email, fullName },
+        user: { id: userId, email, fullName, department, bio: '' },
         tenants: [],
       });
     }
 
     return res.status(201).json({
       token: loginData.session.access_token,
-      user: { id: userId, email, fullName },
+      user: { id: userId, email, fullName, department, bio: '' },
       tenants: [],
     });
   } catch (err) {
@@ -114,7 +127,7 @@ router.post('/signup', async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', async (req, res) => {
+router.post('/login', authLimiter, async (req, res) => {
   if (!supabaseAdmin || !supabaseAuth) {
     return res.status(503).json({
       error: 'Supabase is not configured on the server yet.',
@@ -140,11 +153,10 @@ router.post('/login', async (req, res) => {
 
     const { data: profile } = await supabaseAdmin
       .from('profiles')
-      .select('id, email, full_name, created_at')
+      .select('id, email, full_name, department, bio, created_at')
       .eq('id', data.user.id)
       .maybeSingle();
 
-    // Ensure profile exists (safety check if created outside this route)
     let userProfile = profile;
     if (!userProfile) {
       const fallbackName =
@@ -156,7 +168,7 @@ router.post('/login', async (req, res) => {
           email: data.user.email,
           full_name: fallbackName,
         })
-        .select('id, email, full_name, created_at')
+        .select('id, email, full_name, department, bio, created_at')
         .single();
       userProfile = inserted;
     }
@@ -165,11 +177,7 @@ router.post('/login', async (req, res) => {
 
     return res.json({
       token: data.session.access_token,
-      user: {
-        id: userProfile.id,
-        email: userProfile.email,
-        fullName: userProfile.full_name,
-      },
+      user: formatProfile(userProfile),
       tenants,
     });
   } catch (err) {
@@ -178,12 +186,28 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// POST /api/auth/logout
+router.post('/logout', async (req, res) => {
+  const authHeader = req.headers.authorization || '';
+  if (supabaseAdmin && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice('Bearer '.length).trim();
+    if (token) {
+      try {
+        await supabaseAdmin.auth.admin.signOut(token);
+      } catch {
+        // Best-effort revocation; client also clears token
+      }
+    }
+  }
+  return res.json({ message: 'Logged out successfully.' });
+});
+
 // GET /api/auth/me
 router.get('/me', requireAuth, async (req, res) => {
   try {
     const { data: profile, error } = await supabaseAdmin
       .from('profiles')
-      .select('id, email, full_name, created_at')
+      .select('id, email, full_name, department, bio, created_at')
       .eq('id', req.user.id)
       .single();
 
@@ -194,11 +218,7 @@ router.get('/me', requireAuth, async (req, res) => {
     const tenants = await getUserTenants(req.user.id);
 
     return res.json({
-      user: {
-        id: profile.id,
-        email: profile.email,
-        fullName: profile.full_name,
-      },
+      user: formatProfile(profile),
       tenants,
     });
   } catch (err) {
@@ -207,4 +227,50 @@ router.get('/me', requireAuth, async (req, res) => {
   }
 });
 
+// PATCH /api/auth/profile
+router.patch('/profile', requireAuth, async (req, res) => {
+  const updates = {};
+  if (req.body.fullName !== undefined) {
+    const fullName = String(req.body.fullName).trim();
+    if (fullName.length < 2 || fullName.length > 80) {
+      return res.status(400).json({ error: 'Full name must be between 2 and 80 characters.' });
+    }
+    updates.full_name = fullName;
+  }
+  if (req.body.department !== undefined) {
+    updates.department = String(req.body.department).trim().slice(0, 80);
+  }
+  if (req.body.bio !== undefined) {
+    updates.bio = String(req.body.bio).trim().slice(0, 280);
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({ error: 'No valid profile fields provided.' });
+  }
+
+  updates.updated_at = new Date().toISOString();
+
+  try {
+    const { data: updated, error } = await supabaseAdmin
+      .from('profiles')
+      .update(updates)
+      .eq('id', req.user.id)
+      .select('id, email, full_name, department, bio, created_at')
+      .single();
+
+    if (error || !updated) {
+      return res.status(500).json({ error: 'Failed to update profile.' });
+    }
+
+    return res.json({
+      message: 'Profile updated successfully.',
+      user: formatProfile(updated),
+    });
+  } catch (err) {
+    console.error('[UpdateProfile] Error:', err.message);
+    return res.status(500).json({ error: 'Failed to update profile.' });
+  }
+});
+
 module.exports = router;
+module.exports.getUserTenants = getUserTenants;

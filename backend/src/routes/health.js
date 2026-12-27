@@ -1,5 +1,6 @@
 // Mandatory public health check endpoint: GET /health
-// Returns JSON with roll number, problem number, commit info, DB & storage status.
+// Returns required keys: status, roll_no, problem, commit
+// plus detailed DB/storage connectivity and uptime info.
 const express = require('express');
 const { supabaseAdmin } = require('../config/supabase');
 const { env, isSupabaseConfigured } = require('../config/env');
@@ -9,17 +10,20 @@ const router = express.Router();
 router.get('/', async (req, res) => {
   const result = {
     status: 'ok',
+    roll_no: env.rollNumber,
+    problem: env.problem,
+    commit: env.commit,
+    // Keep legacy fields for backwards compatibility
     service: 'CampusDrive Backend API',
     rollNumber: env.rollNumber,
     problemNumber: env.problemNumber,
-    commit: env.commit,
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime()),
     database: isSupabaseConfigured ? 'checking' : 'not_configured',
     storage: isSupabaseConfigured ? 'checking' : 'not_configured',
   };
 
-  if (!isSupabaseConfigured) {
+  if (!isSupabaseConfigured || !supabaseAdmin) {
     return res.status(200).json(result);
   }
 

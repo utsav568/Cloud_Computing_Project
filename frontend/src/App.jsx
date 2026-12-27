@@ -1,131 +1,125 @@
-import React, { useEffect, useState } from 'react';
-import { api } from './api';
-import AuthPage from './pages/AuthPage';
-import TenantSetupPage from './pages/TenantSetupPage';
-import DashboardPage from './pages/DashboardPage';
+import React from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import AppLayout from './layouts/AppLayout';
 
-const TOKEN_KEY = 'campusdrive_token';
-const TENANT_KEY = 'campusdrive_active_tenant_id';
+import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import SignupPage from './pages/SignupPage';
+import TenantOnboardingPage from './pages/TenantOnboardingPage';
+import DashboardPage from './pages/DashboardPage';
+import FileManagerPage from './pages/FileManagerPage';
+import UploadPage from './pages/UploadPage';
+import FilePreviewPage from './pages/FilePreviewPage';
+import VersionHistoryPage from './pages/VersionHistoryPage';
+import TeamManagementPage from './pages/TeamManagementPage';
+import SharedFilesPage from './pages/SharedFilesPage';
+import ActivityLogsPage from './pages/ActivityLogsPage';
+import StorageAnalyticsPage from './pages/StorageAnalyticsPage';
+import SettingsPage from './pages/SettingsPage';
+import ProfilePage from './pages/ProfilePage';
+import NotFoundPage from './pages/NotFoundPage';
+
+function BootLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <div className="text-center">
+        <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-brand-200 border-t-brand-600" />
+        <p className="mt-3 text-sm font-medium text-slate-600">Loading CampusDrive...</p>
+      </div>
+    </div>
+  );
+}
+
+function ProtectedRoute({ children, requireTenant = true }) {
+  const { booting, isAuthenticated, activeTenant } = useAuth();
+  if (booting) return <BootLoader />;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  if (requireTenant && !activeTenant) return <Navigate to="/onboarding" replace />;
+  return children;
+}
+
+function PublicOnlyRoute({ children }) {
+  const { booting, isAuthenticated, activeTenant } = useAuth();
+  if (booting) return <BootLoader />;
+  if (isAuthenticated) {
+    return <Navigate to={activeTenant ? '/dashboard' : '/onboarding'} replace />;
+  }
+  return children;
+}
+
+function AppRoutes() {
+  return (
+    <Routes>
+      {/* Public pages */}
+      <Route path="/" element={<LandingPage />} />
+      <Route
+        path="/login"
+        element={
+          <PublicOnlyRoute>
+            <LoginPage />
+          </PublicOnlyRoute>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <PublicOnlyRoute>
+            <SignupPage />
+          </PublicOnlyRoute>
+        }
+      />
+
+      {/* Tenant onboarding */}
+      <Route
+        path="/onboarding"
+        element={
+          <ProtectedRoute requireTenant={false}>
+            <TenantOnboardingPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Authenticated SaaS workspace */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/files" element={<FileManagerPage />} />
+        <Route path="/upload" element={<UploadPage />} />
+        <Route path="/files/:id" element={<FilePreviewPage />} />
+        <Route path="/files/:id/versions" element={<VersionHistoryPage />} />
+        <Route path="/team" element={<TeamManagementPage />} />
+        <Route path="/shared" element={<SharedFilesPage />} />
+        <Route path="/activity" element={<ActivityLogsPage />} />
+        <Route path="/analytics" element={<StorageAnalyticsPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+      </Route>
+
+      {/* Error / 404 */}
+      <Route path="/404" element={<NotFoundPage />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
 
 export default function App() {
-  const [token, setToken] = useState(() => localStorage.getItem(TOKEN_KEY) || '');
-  const [user, setUser] = useState(null);
-  const [tenants, setTenants] = useState([]);
-  const [activeTenantId, setActiveTenantId] = useState(
-    () => localStorage.getItem(TENANT_KEY) || ''
-  );
-  const [showTenantSetup, setShowTenantSetup] = useState(false);
-  const [booting, setBooting] = useState(true);
-
-  useEffect(() => {
-    async function restoreSession() {
-      if (!token) {
-        setBooting(false);
-        return;
-      }
-
-      try {
-        const data = await api.me(token);
-        setUser(data.user);
-        setTenants(data.tenants || []);
-
-        const list = data.tenants || [];
-        if (list.length > 0) {
-          const valid = list.find((t) => t.id === activeTenantId);
-          const chosen = valid ? valid.id : list[0].id;
-          setActiveTenantId(chosen);
-          localStorage.setItem(TENANT_KEY, chosen);
-        }
-      } catch {
-        // Saved token expired or invalid
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(TENANT_KEY);
-        setToken('');
-        setUser(null);
-        setTenants([]);
-      } finally {
-        setBooting(false);
-      }
-    }
-
-    restoreSession();
-  }, [token]);
-
-  function handleAuthenticated(data) {
-    localStorage.setItem(TOKEN_KEY, data.token);
-    setToken(data.token);
-    setUser(data.user);
-
-    const list = data.tenants || [];
-    setTenants(list);
-    if (list.length > 0) {
-      setActiveTenantId(list[0].id);
-      localStorage.setItem(TENANT_KEY, list[0].id);
-      setShowTenantSetup(false);
-    } else {
-      setActiveTenantId('');
-      localStorage.removeItem(TENANT_KEY);
-    }
-  }
-
-  function handleSelectTenant(tenantId) {
-    setActiveTenantId(tenantId);
-    localStorage.setItem(TENANT_KEY, tenantId);
-    setShowTenantSetup(false);
-  }
-
-  function handleTenantReady(tenant) {
-    setTenants((prev) => {
-      const exists = prev.some((t) => t.id === tenant.id);
-      return exists ? prev : [...prev, tenant];
-    });
-    setActiveTenantId(tenant.id);
-    localStorage.setItem(TENANT_KEY, tenant.id);
-    setShowTenantSetup(false);
-  }
-
-  function handleLogout() {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(TENANT_KEY);
-    setToken('');
-    setUser(null);
-    setTenants([]);
-    setActiveTenantId('');
-    setShowTenantSetup(false);
-  }
-
-  if (booting) {
-    return <div className="loading-screen">Loading CampusDrive...</div>;
-  }
-
-  if (!token || !user) {
-    return <AuthPage onAuthenticated={handleAuthenticated} />;
-  }
-
-  const activeTenant = tenants.find((t) => t.id === activeTenantId) || tenants[0];
-
-  if (!activeTenant || showTenantSetup) {
-    return (
-      <TenantSetupPage
-        token={token}
-        user={user}
-        canCancel={Boolean(activeTenant)}
-        onTenantReady={handleTenantReady}
-        onCancel={() => setShowTenantSetup(false)}
-        onLogout={handleLogout}
-      />
-    );
-  }
-
   return (
-    <DashboardPage
-      token={token}
-      user={user}
-      tenants={tenants}
-      activeTenant={activeTenant}
-      onSelectTenant={handleSelectTenant}
-      onOpenTenantSetup={() => setShowTenantSetup(true)}
-      onLogout={handleLogout}
-    />
+    <ErrorBoundary>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <AppRoutes />
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </ErrorBoundary>
   );
 }

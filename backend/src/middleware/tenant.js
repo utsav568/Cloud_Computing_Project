@@ -1,7 +1,7 @@
-// Tenant isolation middleware.
+// Tenant isolation & role-based authorization middleware.
 // Verifies that the logged-in user is actually a member of the requested tenant.
-// Prevents any user from accessing another organisation's files, quota, or logs.
 const { supabaseAdmin } = require('../config/supabase');
+const { TENANT_ROLES } = require('../config/systemConfig');
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -43,20 +43,28 @@ async function verifyMembership(req, res, next, tenantId) {
   }
 }
 
-// Used for file endpoints where tenant ID is sent in the "x-tenant-id" header.
 function requireTenantMember(req, res, next) {
   const tenantId = req.headers['x-tenant-id'];
   return verifyMembership(req, res, next, tenantId);
 }
 
-// Used for /api/tenants/:id/... endpoints where tenant ID is in the URL.
 function requireTenantMemberByParam(req, res, next) {
   const tenantId = req.params.id;
   return verifyMembership(req, res, next, tenantId);
+}
+
+function requireTenantOwner(req, res, next) {
+  if (req.tenantRole !== TENANT_ROLES.OWNER) {
+    return res.status(403).json({
+      error: 'Only the workspace owner is permitted to perform this action.',
+    });
+  }
+  return next();
 }
 
 module.exports = {
   isValidUuid,
   requireTenantMember,
   requireTenantMemberByParam,
+  requireTenantOwner,
 };
