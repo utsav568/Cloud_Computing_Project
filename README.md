@@ -165,7 +165,10 @@ See full report: [`docs/testing-report.md`](docs/testing-report.md), [`docs/demo
 - **Backend Health Endpoint (Render):** https://campusdrive-backend-q2i8.onrender.com/health
 - **Public GitHub Repository:** https://github.com/utsav568/Cloud_Computing_Project
 - **Demo Video (2–3 min):** `<TO_BE_ADDED_AFTER_RECORDING>`
-- **Evaluator Test Account:** `<TO_BE_ADDED_EMAIL_AND_PASSWORD>`
+- **Evaluator Test Account (dedicated marking-only account):**
+  - Email: `evaluator.campusdrive@gmail.com`
+  - Password: `CampusEval@2026!`
+  - Pre-created Workspace: `ABES CSE Cloud Club` (Invite Code: `6WH3-CLXM`, contains sample PDF `campusdrive-welcome.pdf`)
 
 ---
 
